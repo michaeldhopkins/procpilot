@@ -6,7 +6,6 @@ rust-version = "1.91"
 description = "Production-grade subprocess runner with typed errors, retry, and timeout"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/michaeldhopkins/procpilot"
-homepage = "https://github.com/michaeldhopkins/procpilot"
 readme = "README.md"
 keywords = ["subprocess", "process", "command", "retry", "timeout"]
 categories = ["os", "development-tools"]
