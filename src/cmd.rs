@@ -1432,28 +1432,20 @@ fn wait_stages(
     let start = Instant::now();
     let mut per_stage_status: Vec<Outcome> = Vec::with_capacity(children.len());
 
-    for i in 0..children.len() {
+    for child in children.iter_mut() {
         // If cancellation already fired on a prior stage, kill the rest
         // and mark them cancelled — no point waiting on them.
         if matches!(per_stage_status.last(), Some(Outcome::Cancelled)) {
-            let _ = children[i].kill();
-            let _ = children[i].wait();
+            let _ = child.kill();
+            let _ = child.wait();
             per_stage_status.push(Outcome::Cancelled);
             continue;
         }
         let stage_start = Instant::now();
         let per_stage_timeout = timeout.map(|budget| budget.saturating_sub(start.elapsed()));
-        let stage_outcome =
-            wait_single_with_cancel(&mut children[i], per_stage_timeout, cancel, stage_start);
-        if matches!(stage_outcome, Outcome::Cancelled) {
-            // Kill every other stage right away so they don't continue running.
-            for (j, c) in children.iter_mut().enumerate() {
-                if j != i {
-                    let _ = c.kill();
-                    let _ = c.wait();
-                }
-            }
-        }
+        let stage_outcome = wait_single_with_cancel(child, per_stage_timeout, cancel, stage_start);
+        // A cancelled stage is already killed and reaped, earlier stages have exited, and the
+        // top of this loop kills each later stage on its next turn, so nothing else runs on.
         per_stage_status.push(stage_outcome);
     }
     per_stage_status
