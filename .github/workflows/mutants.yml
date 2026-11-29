@@ -294,6 +294,12 @@ jobs:
           echo "Slice $k of $SLICES"
           rc=0
           MUTANTS_BUDGET_PASSES=1 scripts/mutants-run.sh --no-shuffle -vV -j2 --shard "$k/$SLICES" < /dev/null || rc=$?
+          # A miss in old code is reported, never a failure (owner, 2026-11-23: deep runs over
+          # old code are not a gate). The Summarise step lists them; harness faults still fail.
+          if [ "$rc" -eq 2 ]; then
+            echo "::warning::Mutants missed in slice $k of $SLICES; see the run summary."
+            rc=0
+          fi
           exit "$rc"
 
       - name: Summarise

@@ -118,7 +118,7 @@ fuzz/burst.sh fuzz/target/aarch64-apple-darwin/release/cmd_display cmd_display 6
 
 cargo-mutants, per the `rust-mutation-testing` skill; this section is only what is true of procpilot. `.cargo/mutants.toml` makes a bare `cargo mutants` work: it turns on all features (the integration tests need `mock-binaries`, `tokio` and `testing`), leaves out the `pp_*` mock binaries (test fixtures, never shipped) and `src/fuzz_api.rs` (compiled only under `cargo fuzz`), and excludes six equivalent or timing-only mutants (four patterns), each with its reason.
 
-**CI** (`.github/workflows/mutants.yml`, not a gate): `--in-diff` on every PR and push to main, and on pushes to main one rotating slice, `--shard (run_number % 4)/4`. Both run `-j2` with stdin closed. No whole-tree run and no schedule.
+**CI** (`.github/workflows/mutants.yml`, not a gate): `--in-diff` on every PR and push to main, and on pushes to main one rotating slice, `--shard (run_number % 4)/4`; a slice that misses reports a warning and the run summary, and still passes. Both run `-j2` with stdin closed. No whole-tree run and no schedule.
 
 **Adopted 2026-09-27.** 481 mutants after exclusions (`cargo mutants --list | wc -l`). No whole-tree sweep: slices 0/4 and 1/4 were run and burned down; 2/4 (error, spawned, testing, stdin, retry, runner) and 3/4 (`src/cmd/async_cmd.rs`, `src/cmd/program.rs`) will be covered by CI's rotation.
 
