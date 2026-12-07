@@ -1,5 +1,12 @@
 # cargo-mutants settings, so a bare `cargo mutants` works from a clone. Method: the
 # `rust-mutation-testing` skill; procpilot's numbers are in AGENTS.md "Mutation testing".
+# local-mutants: audited 2026-11-24 (D6176)
+# reviewed-safe: src/cmd/program.rs::SingleCmd::program_command | resolves caller program on test PATH; cannot synthesize unrelated kill/system target
+# reviewed-safe: src/cmd.rs::Cmd::new | stores caller-supplied program string without executing
+# reviewed-safe: src/cmd.rs::Cmd::to_rightmost_command | builds Command for caller-supplied SingleCmd program
+# reviewed-safe: src/cmd.rs::Cmd::to_commands | builds pipeline Commands for caller-supplied SingleCmd programs
+# reviewed-safe: src/runner.rs::binary_available | probes caller-supplied binary with --version only
+# reviewed-safe: src/runner.rs::binary_version | probes caller-supplied binary with --version only
 
 # The integration tests (tests/runner.rs, spawned.rs, pipeline.rs, program_resolution.rs,
 # async_runner.rs, mock_runner.rs) need `mock-binaries`, `tokio` and `testing`. Without them the
