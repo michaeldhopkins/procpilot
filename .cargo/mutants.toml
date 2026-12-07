@@ -1,12 +1,5 @@
 # cargo-mutants settings, so a bare `cargo mutants` works from a clone. Method: the
 # `rust-mutation-testing` skill; procpilot's numbers are in AGENTS.md "Mutation testing".
-# local-mutants: audited 2026-11-24 (D6176)
-# reviewed-safe: src/cmd/program.rs::SingleCmd::program_command | resolves caller program on test PATH; cannot synthesize unrelated kill/system target
-# reviewed-safe: src/cmd.rs::Cmd::new | stores caller-supplied program string without executing
-# reviewed-safe: src/cmd.rs::Cmd::to_rightmost_command | builds Command for caller-supplied SingleCmd program
-# reviewed-safe: src/cmd.rs::Cmd::to_commands | builds pipeline Commands for caller-supplied SingleCmd programs
-# reviewed-safe: src/runner.rs::binary_available | probes caller-supplied binary with --version only
-# reviewed-safe: src/runner.rs::binary_version | probes caller-supplied binary with --version only
 
 # The integration tests (tests/runner.rs, spawned.rs, pipeline.rs, program_resolution.rs,
 # async_runner.rs, mock_runner.rs) need `mock-binaries`, `tokio` and `testing`. Without them the
@@ -28,20 +21,20 @@ exclude_re = [
     # Equivalent, here and in its twin cancellable_sleep_async, which the pattern also matches.
     # `now < deadline` against `now <= deadline` differs only when two Instant reads
     # are equal, and then the extra pass polls the flag and sleeps for zero.
-    "replace < with <= in cancellable_sleep",
+    "^src/cmd(\\.rs|/async_cmd\\.rs):.*replace < with <= in cancellable_sleep",
     # Equivalent for the same reason: the grace-period loop's `now < deadline`, in the sync
     # function and its async twin.
-    "replace < with <= in kill_(async_)?with_grace",
+    "^src/cmd(\\.rs|/async_cmd\\.rs):.*replace < with <= in kill_(async_)?with_grace",
     # `t - elapsed` bounds the last poll so the timeout fires on time; `t + elapsed` overshoots it
     # by at most one CANCEL_POLL_INTERVAL (50ms). Only an upper bound on wall-clock time could
     # see that, and a 50ms bound flakes on a loaded runner. The timeout itself is tested
     # (tests/runner.rs, cancel_with_a_timeout_still_times_out).
-    "replace - with \\+ in wait_single_with_cancel",
+    "^src/cmd\\.rs:.*replace - with \\+ in wait_single_with_cancel",
     # Equivalent, here and in execute_pipeline_async. When stage i is cancelled, `j != i` kills
     # every other stage; `j == i` kills only stage i, which is already reaped. Nothing changes:
     # the stages before i have already been waited on, and the loop's next passes kill the ones
     # after it because the last outcome is Cancelled.
-    "replace != with == in execute_pipeline",
+    "^src/cmd(\\.rs|/async_cmd\\.rs):.*replace != with == in execute_pipeline",
 ]
 
 # A hung mutant (a loop counter turned the wrong way) is stopped after this multiple of the
