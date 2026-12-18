@@ -104,32 +104,29 @@ fn spawn_error_helper_constructs_typed_error() {
 
 #[test]
 fn panic_on_no_match_does_not_poison_mutex() {
-    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::sync::Arc;
 
     let mock = Arc::new(MockRunner::new().expect("matches", ok_str("ok")));
 
     // First call: no match → panics. The MutexGuard is alive at the
-    // panic site; without the fix, unwinding poisons the mutex.
+    // panic site; without the fix, unwinding poisons the mutex. The panic
+    // runs on its own thread so this test sees it as a failed join.
     let m = Arc::clone(&mock);
-    let _ = catch_unwind(AssertUnwindSafe(|| {
+    let first = std::thread::spawn(move || {
         let _ = m.run(Cmd::new("does-not-match"));
-    }));
+    })
+    .join();
+    assert!(first.is_err(), "a no-match call should panic");
 
     // Second call: should find the "matches" expectation and return ok.
     // If the mutex is poisoned, `.lock().expect(...)` inside run() panics
-    // with "MockRunner mutex poisoned", which the catch_unwind below
-    // captures as Err — failing the assertion.
-    let result = catch_unwind(AssertUnwindSafe(|| mock.run(Cmd::new("matches"))));
-    assert!(
-        result.is_ok(),
-        "run() after a caught no-match panic should not re-panic due to a poisoned mutex"
-    );
-    let out = result.expect("no re-panic").expect("canned ok result");
+    // with "MockRunner mutex poisoned" and this test fails.
+    let out = mock.run(Cmd::new("matches")).expect("canned ok result");
     assert_eq!(out.stdout_lossy(), "ok");
 }
 
 #[test]
+#[should_panic(expected = "calls=3, exhausted=true")]
 fn expect_repeated_matches_up_to_n_times() {
     use procpilot::testing::ok_str;
     let mock = MockRunner::new().expect_repeated("git pull", 3, || ok_str("Already up to date."));
@@ -137,11 +134,8 @@ fn expect_repeated_matches_up_to_n_times() {
         let out = mock.run(Cmd::new("git").arg("pull")).expect("ok");
         assert_eq!(out.stdout_lossy(), "Already up to date.");
     }
-    // 4th call should not match the expectation (exhausted).
-    let err = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        mock.run(Cmd::new("git").arg("pull"))
-    }));
-    assert!(err.is_err(), "4th call should panic on no-match");
+    // 4th call should not match the expectation (exhausted), so it panics.
+    let _ = mock.run(Cmd::new("git").arg("pull"));
 }
 
 #[test]
