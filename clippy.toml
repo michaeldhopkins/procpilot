@@ -18,3 +18,8 @@ too-many-arguments-threshold = 10
 
 # Allow .unwrap() in test code
 allow-unwrap-in-tests = true
+
+disallowed-methods = [
+    { path = "std::panic::catch_unwind", reason = "a hidden panic" },
+    { path = "std::sync::PoisonError::into_inner", reason = "a poisoned lock read past" },
+]
